@@ -574,12 +574,6 @@
         unsubscribeTasks = onSnapshot(
           q,
           (snapshot) => {
-            if (snapshot.empty && !initCloudSync._seeded) {
-              initCloudSync._seeded = true;
-              const starters = getStarterTasks();
-              starters.forEach((t) => saveTaskToCloud(t));
-              return;
-            }
             const loaded = [];
             snapshot.forEach((docSnap) => {
               const data = docSnap.data();
@@ -1058,30 +1052,37 @@
 
         const cell = document.createElement('div');
         if (state.view === 'month') {
-          cell.className = `drop-zone flex flex-col items-center justify-start p-2 rounded-2xl cursor-pointer transition min-h-[68px] ${
+          cell.className = `drop-zone flex flex-col items-stretch justify-start p-1.5 sm:p-2 rounded-2xl cursor-pointer transition min-h-[82px] sm:min-h-[96px] overflow-hidden ${
             isSelected ? 'bg-slate-900/50 border border-amber-300/40' : 'hover:bg-white/5'
           } ${inMonth ? '' : 'opacity-40'}`;
 
           const num = document.createElement('div');
-          num.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+          num.className = `w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold self-center mb-1 ${
             isToday ? 'today-orb' : 'text-white'
           }`;
           num.textContent = date.getDate();
           cell.appendChild(num);
 
-          // Glowing category dots
+          // Show first 3 task titles in compact font
           if (dayTasks.length > 0) {
-            const dots = document.createElement('div');
-            dots.className = 'flex flex-wrap justify-center gap-1 mt-1.5';
-            dayTasks.slice(0, 5).forEach(t => {
+            const previewList = document.createElement('div');
+            previewList.className = 'flex flex-col gap-0.5 w-full min-w-0';
+            dayTasks.slice(0, 3).forEach(t => {
               const cat = getCategory(t.categoryId);
-              const dot = document.createElement('span');
-              dot.className = 'w-2 h-2 rounded-full';
-              dot.style.background = cat.color;
-              dot.style.boxShadow = `0 0 6px ${cat.color}`;
-              dots.appendChild(dot);
+              const item = document.createElement('div');
+              item.className = `flex items-center gap-1 px-1 py-0.5 rounded bg-slate-950/65 text-[9px] sm:text-[10px] leading-tight text-white/95 truncate ${
+                t.completed ? 'opacity-55 line-through' : ''
+              }`;
+              item.innerHTML = `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${cat.color}; box-shadow:0 0 4px ${cat.color};"></span><span class="truncate">${escapeHtml(t.title)}</span>`;
+              previewList.appendChild(item);
             });
-            cell.appendChild(dots);
+            if (dayTasks.length > 3) {
+              const more = document.createElement('div');
+              more.className = 'text-[9px] text-amber-200/90 font-bold px-1 leading-tight';
+              more.textContent = `+${dayTasks.length - 3} more`;
+              previewList.appendChild(more);
+            }
+            cell.appendChild(previewList);
           }
 
           cell.addEventListener('click', () => {
