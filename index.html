@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="forest">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TileCal - Interactive Calendar & To-Do List</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       Default Theme: Starry Night (Harmonized with Bears Ears Milky Way)
+       ===================================================================== */
+    [data-theme="forest"] {
+      --bg: #080d1a;
+      --surface: #0c162b;
+      --surface-alt: #132240;
+      --surface-muted: #1b2f54;
+      --border: #335282;
+      --border-soft: rgba(147, 197, 253, 0.22);
+      --text: #f1f5f9;
+      --text-muted: #b8c9e8;
+      --accent: #e8b87d;          /* Horizon Starlight Amber */
+      --accent-hover: #f3cba0;
+      --accent-soft: rgba(232, 184, 125, 0.22);
+      --accent-contrast: #0a1020;
+      --secondary: #4e89c4;       /* Twilight Horizon Blue */
+      --fern: #6e85a8;
+      --moss: #1a2d4f;
+      --drop-bg: rgba(78, 137, 196, 0.28);
+      --drop-border: #7db4eb;
+    }
+
+    .dark[data-theme="forest"] {
+      --bg: #04070f;
+      --surface: #080f1f;
+      --surface-alt: #0f1b33;
+      --surface-muted: #162647;
+      --border: #2a4470;
+      --border-soft: rgba(125, 180, 235, 0.18);
+      --text: #f8fafc;
+      --text-muted: #9eb5d9;
+      --accent: #deb076;
+      --accent-hover: #ecc491;
+      --accent-soft: rgba(222, 176, 118, 0.22);
+      --accent-contrast: #050811;
+      --secondary: #3b74ad;
+      --drop-bg: rgba(59, 116, 173, 0.26);
+      --drop-border: #6ba5de;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Nunito', sans-serif;
+      background-color: #080d1a !important;
+      color: var(--text);
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(78, 137, 196, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(232, 184, 125, 0.14), transparent 40%),
+        url('Bears_Ears_Nights_Dark_Skies_Jan_Noirot.webp');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+
+    .t-surface {
+      background-color: transparent;
+      border-color: transparent;
+    }
+
+    .t-surface-alt {
+      background-color: transparent;
+      border-color: rgba(184, 201, 232, 0.24);
+    }
+
+    .t-border-soft {
+      border-color: var(--border-soft);
+    }
+
+    .t-accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      box-shadow: 0 4px 18px rgba(232, 184, 125, 0.35);
+    }
+
+    .t-accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+
+    h1, #currentPeriodLabel {
+      font-family: 'Quicksand', 'Nunito', sans-serif;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 12px rgba(4, 7, 15, 0.95);
+    }
+
+    #calendarWeekdays > div {
+      color: #e2e8f0;
+      font-weight: 700;
+      text-shadow: 0 2px 10px rgba(4, 7, 15, 0.95);
+    }
+
+    #calendarGrid, header, aside {
+      text-shadow: 0 2px 10px rgba(4, 7, 15, 0.95);
+    }
+
+    /* Wider, frosted pill-style task tiles */
+    .task-tile {
+      background-color: rgba(11, 20, 42, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px;
+      text-shadow: none;
+      box-shadow: 0 6px 20px rgba(2, 6, 23, 0.65);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .task-tile:hover {
+      box-shadow: 0 0 18px -2px rgba(125, 180, 235, 0.55), 0 0 0 1px rgba(232, 184, 125, 0.7);
+      transform: translateY(-2px);
+    }
+
+    .task-tile.dragging {
+      opacity: 0.45;
+    }
+
+    .drop-zone.drag-over {
+      background-color: var(--drop-bg) !important;
+      outline: 2px dashed var(--drop-border);
+      outline-offset: -2px;
+    }
+
+    .today-orb {
+      background: linear-gradient(135deg, #e8b87d, #d48d72);
+      color: #080d1a;
+      box-shadow: 0 0 16px rgba(232, 184, 125, 0.65);
+      text-shadow: none;
+    }
+
+    .week-ribbon {
+      background: rgba(78, 137, 196, 0.14);
+      border: 1px solid rgba(125, 180, 235, 0.25);
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(184, 201, 232, 0.28); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col p-3 sm:p-5 gap-4">
+
+  <!-- Header -->
+  <header class="t-surface flex flex-wrap items-center justify-between gap-3 px-2 py-1">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-2xl t-accent-bg flex items-center justify-center font-extrabold text-lg">
+        ✦
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-bold leading-tight text-white">TileCal</h1>
+          <span id="syncStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900/70 border border-slate-400/25 text-slate-300">Connecting...</span>
+        </div>
+        <p class="text-xs text-slate-300/90">Starry Night Planner</p>
+      </div>
+    </div>
+
+    <!-- Period Navigation -->
+    <div class="flex items-center gap-2">
+      <button id="prevBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-400/25 text-white text-sm font-bold transition" title="Previous">‹</button>
+      <button id="todayBtn" class="px-3.5 py-1.5 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-400/25 text-white text-sm font-bold transition">Today</button>
+      <button id="nextBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-400/25 text-white text-sm font-bold transition" title="Next">›</button>
+      <span id="currentPeriodLabel" class="ml-2 text-base sm:text-lg font-bold text-white whitespace-nowrap"></span>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex rounded-xl overflow-hidden border border-slate-400/25 bg-slate-900/60">
+        <button id="weekViewBtn" class="px-3 py-1.5 text-xs sm:text-sm font-bold transition">Week</button>
+        <button id="monthViewBtn" class="px-3 py-1.5 text-xs sm:text-sm font-bold transition">Month</button>
+      </div>
+
+      <label for="bgUploadInput" class="cursor-pointer px-3 py-1.5 rounded-xl t-accent-bg text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+        <span>🖼️</span> Choose Photo
+      </label>
+      <input id="bgUploadInput" type="file" accept="image/*" class="hidden" />
+
+      <button id="darkModeBtn" class="px-3 py-1.5 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-400/25 text-white text-sm transition" title="Toggle Deeper Space Mode">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col md:flex-row gap-4 min-h-0">
+
+    <!-- Left Sidebar: Quick-Add & Unscheduled Task Tray -->
+    <aside class="w-full md:w-[19rem] lg:w-[21rem] t-surface flex flex-col shrink-0 max-h-[45vh] md:max-h-[calc(100vh-110px)] overflow-hidden">
+      <!-- Quick Add Form -->
+      <form id="quickAddForm" class="p-3 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-slate-300/20 flex flex-col gap-2.5 mb-3">
+        <input
+          id="taskTitleInput"
+          type="text"
+          placeholder="Add a task tile..."
+          required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/85 border border-slate-400/25 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300/60"
+        />
+        <div class="flex gap-2">
+          <select id="taskCategorySelect" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-400/25 text-white text-xs focus:outline-none"></select>
+          <input id="taskTimeInput" type="time" class="px-2.5 py-2 rounded-xl bg-slate-900/85 border border-slate-400/25 text-white text-xs focus:outline-none" />
+          <button type="submit" class="px-4 py-2 rounded-xl t-accent-bg text-xs font-extrabold transition">Add</button>
+        </div>
+      </form>
+
+      <!-- Unscheduled Tray -->
+      <div class="flex items-center justify-between px-1 mb-2">
+        <h2 class="text-xs uppercase tracking-widest font-bold text-slate-200">Unscheduled Tiles</h2>
+        <span id="unscheduledCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-900/70 text-amber-200">0</span>
+      </div>
+      <div
+        id="unscheduledTray"
+        data-date=""
+        class="drop-zone flex-1 overflow-y-auto flex flex-col gap-2 p-2 rounded-2xl border border-dashed border-slate-300/20 min-h-[120px]"
+      ></div>
+    </aside>
+
+    <!-- Main Calendar Area -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 gap-3">
+      <!-- Weekday Labels -->
+      <div id="calendarWeekdays" class="grid grid-cols-7 gap-2 px-1 text-center text-xs sm:text-sm uppercase tracking-wider"></div>
+
+      <!-- Calendar Grid -->
+      <div id="calendarGrid" class="flex-1 grid grid-cols-7 gap-2 min-h-[360px]"></div>
+
+      <!-- Focus Day Drawer (shown in Month View when a day is selected) -->
+      <section id="focusDayPanel" class="hidden rounded-2xl bg-slate-950/75 backdrop-blur-md border border-slate-300/20 p-4 flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="focusDayTitle" class="text-base sm:text-lg font-bold text-white"></h3>
+            <p class="text-xs text-slate-300">Drag tiles here or click to toggle complete</p>
+          </div>
+          <button id="closeFocusDayBtn" class="px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-200 text-xs font-bold hover:bg-slate-700">Close</button>
+        </div>
+        <div id="focusDayTasks" class="drop-zone grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 min-h-[48px] p-1 rounded-xl"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Message Box (no alert/confirm) -->
+  <div id="toast" class="fixed bottom-4 right-4 hidden px-4 py-2.5 rounded-xl bg-slate-950/90 border border-amber-300/40 text-white text-sm font-semibold shadow-2xl z-50"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // State & Configuration
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const BG_STORAGE_KEY = 'tilecal_custom_bg_v1';
+
+    // 👉 Your Firebase config is now wired up for real-time sync:
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBBzLmS29hXF1qoDs3Nx77ZqVpco8_bqtQ",
+      authDomain: "tilecal-8fcfc.firebaseapp.com",
+      projectId: "tilecal-8fcfc",
+      storageBucket: "tilecal-8fcfc.firebasestorage.app",
+      messagingSenderId: "879342122881",
+      appId: "1:879342122881:web:f0d85c87a0bf60f3939a80"
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeTasks = null;
+    let cloudReady = false;
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'work', name: 'Work', color: '#4e89c4' },       // Twilight Horizon Blue
+      { id: 'personal', name: 'Personal', color: '#9f82b8' }, // Milky Way Nebula Lavender
+      { id: 'school', name: 'School', color: '#7a8f85' },     // Desert Sage Brush
+      { id: 'health', name: 'Health', color: '#d48d72' },     // Horizon Sunset Peach
+      { id: 'ideas', name: 'Ideas', color: '#e8b87d' },       // Starlight Amber
+    ];
+
+    let state = {
+      tasks: getStarterTasks(),
+      view: 'week', // 'week' | 'month'
+      currentDate: new Date(),
+      selectedDateStr: formatDateKey(new Date()),
+      dark: false,
+      draggedTaskId: null,
+    };
+
+    function getStarterTasks() {
+      const todayKey = formatDateKey(new Date());
+      return [
+        { id: 't1', title: 'Stargazing Walk', categoryId: 'health', time: '20:30', date: todayKey, completed: false },
+        { id: 't2', title: 'Plan Weekly Goals', categoryId: 'work', time: '09:00', date: todayKey, completed: false },
+        { id: 't3', title: 'Read 20 Pages', categoryId: 'personal', time: '', date: '', completed: false },
+        { id: 't4', title: 'Sketch New Ideas', categoryId: 'ideas', time: '', date: '', completed: false },
+      ];
+    }
+
+    // =========================================================================
+    // Utility Helpers
+    // =========================================================================
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getCategory(id) {
+      return DEFAULT_CATEGORIES.find(c => c.id === id) || DEFAULT_CATEGORIES[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function setSyncBadge(text, colorClass) {
+      const badge = document.getElementById('syncStatus');
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full border ${colorClass}`;
+    }
+
+    // =========================================================================
+    // Cloud Sync Operations
+    // =========================================================================
+    function getTasksCollectionRef() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'tilecal_tasks');
+    }
+
+    async function saveTaskToCloud(task) {
+      if (!cloudReady || !currentUser || !db) return;
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tilecal_tasks', task.id), task);
+      } catch (err) {
+        console.error('Error saving task:', err);
+        showToast('Could not sync change to cloud.');
+      }
+    }
+
+    async function deleteTaskFromCloud(taskId) {
+      if (!cloudReady || !currentUser || !db) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tilecal_tasks', taskId));
+      } catch (err) {
+        console.error('Error deleting task:', err);
+        showToast('Could not delete task from cloud.');
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        let firebaseConfig = MANUAL_FIREBASE_CONFIG;
+        if (!firebaseConfig && typeof __firebase_config !== 'undefined') {
+          firebaseConfig = JSON.parse(__firebase_config);
+        }
+        if (!firebaseConfig) {
+          setSyncBadge('Offline Mode', 'bg-slate-900/70 border-slate-400/25 text-slate-300');
+          return;
+        }
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Authenticate first before any queries.
+        // Only use __initial_auth_token when using the built-in preview config
+        // (not your personal MANUAL_FIREBASE_CONFIG, which causes auth/custom-token-mismatch).
+        const usePreviewToken =
+          !MANUAL_FIREBASE_CONFIG &&
+          typeof __initial_auth_token !== 'undefined' &&
+          __initial_auth_token;
+
+        if (usePreviewToken) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          setSyncBadge('Offline Mode', 'bg-slate-900/70 border-slate-400/25 text-slate-300');
+          return;
+        }
+
+        cloudReady = true;
+        setSyncBadge('Synced ✦', 'bg-emerald-950/70 border-emerald-400/40 text-emerald-200');
+
+        // Listen for real-time updates (simple collection query only)
+        const q = getTasksCollectionRef();
+        unsubscribeTasks = onSnapshot(
+          q,
+          (snapshot) => {
+            if (snapshot.empty && !initCloudSync._seeded) {
+              initCloudSync._seeded = true;
+              const starters = getStarterTasks();
+              starters.forEach((t) => saveTaskToCloud(t));
+              return;
+            }
+            const loaded = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && data.id) loaded.push(data);
+            });
+            // Sort newest first in memory
+            loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            state.tasks = loaded;
+            renderAll();
+          },
+          (error) => {
+            console.error('Sync listener error:', error);
+            setSyncBadge('Sync Error', 'bg-rose-950/70 border-rose-400/40 text-rose-200');
+          }
+        );
+      } catch (err) {
+        console.error('Cloud init failed:', err);
+        setSyncBadge('Offline Mode', 'bg-slate-900/70 border-slate-400/25 text-slate-300');
+      }
+    }
+
+    // =========================================================================
+    // Custom Background Photo Loader
+    // =========================================================================
+    function applySavedBackground() {
+      try {
+        const saved = localStorage.getItem(BG_STORAGE_KEY);
+        if (saved) {
+          document.body.style.backgroundImage = `url('${saved}')`;
+        }
+      } catch (e) {
+        console.warn('Could not read saved background:', e);
+      }
+    }
+
+    document.getElementById('bgUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        document.body.style.backgroundImage = `url('${dataUrl}')`;
+        try {
+          localStorage.setItem(BG_STORAGE_KEY, dataUrl);
+          showToast('Background photo updated!');
+        } catch (err) {
+          showToast('Photo loaded (too large to save permanently).');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // =========================================================================
+    // Rendering
+    // =========================================================================
+    function populateCategories() {
+      const select = document.getElementById('taskCategorySelect');
+      select.innerHTML = DEFAULT_CATEGORIES.map(
+        c => `<option value="${c.id}">${c.name}</option>`
+      ).join('');
+    }
+
+    function createTaskTile(task, compact = false) {
+      const cat = getCategory(task.categoryId);
+      const tile = document.createElement('div');
+      tile.draggable = true;
+      tile.dataset.taskId = task.id;
+      tile.className = `task-tile group relative w-full flex flex-col gap-0.5 rounded-xl border cursor-grab select-none ${
+        compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-[11px]'
+      } ${task.completed ? 'opacity-55' : ''}`;
+      tile.style.borderColor = `${cat.color}88`;
+
+      tile.innerHTML = `
+        <div class="flex items-start gap-1.5 w-full">
+          <span class="w-2 h-2 rounded-full shrink-0 mt-1" style="background:${cat.color}; box-shadow:0 0 8px ${cat.color};"></span>
+          <div class="flex-1 min-w-0 font-semibold text-white leading-tight break-words ${task.completed ? 'line-through' : ''}">${escapeHtml(task.title)}</div>
+        </div>
+        <div class="flex items-center justify-between gap-1 pl-3.5">
+          <span class="text-[9px] text-slate-300/85">${task.time || ''}</span>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button type="button" data-action="toggle" class="text-[10px] px-1 py-0.5 rounded-md hover:bg-white/10 text-amber-200" title="Complete">
+              ${task.completed ? '↺' : '✓'}
+            </button>
+            <button type="button" data-action="delete" class="text-[10px] px-1 py-0.5 rounded-md hover:bg-rose-500/30 text-slate-300 hover:text-rose-200 opacity-70 group-hover:opacity-100" title="Delete">
+              ✕
+            </button>
+          </div>
+        </div>
+      `;
+
+      tile.addEventListener('dragstart', (e) => {
+        state.draggedTaskId = task.id;
+        tile.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', task.id);
+      });
+
+      tile.addEventListener('dragend', () => {
+        state.draggedTaskId = null;
+        tile.classList.remove('dragging');
+      });
+
+      tile.querySelector('[data-action="toggle"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        task.completed = !task.completed;
+        renderAll();
+        saveTaskToCloud(task);
+      });
+
+      tile.querySelector('[data-action="delete"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.tasks = state.tasks.filter(t => t.id !== task.id);
+        renderAll();
+        deleteTaskFromCloud(task.id);
+      });
+
+      return tile;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function attachDropZoneHandlers(el, dateKey) {
+      el.dataset.date = dateKey;
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.classList.add('drag-over');
+      });
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('drag-over');
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        const id = e.dataTransfer.getData('text/plain') || state.draggedTaskId;
+        const task = state.tasks.find(t => t.id === id);
+        if (task) {
+          task.date = dateKey;
+          renderAll();
+          saveTaskToCloud(task);
+        }
+      });
+    }
+
+    function renderUnscheduled() {
+      const tray = document.getElementById('unscheduledTray');
+      tray.innerHTML = '';
+      const unscheduled = state.tasks.filter(t => !t.date);
+      document.getElementById('unscheduledCount').textContent = unscheduled.length;
+      if (unscheduled.length === 0) {
+        tray.innerHTML = `<div class="text-xs text-slate-300/75 text-center py-6">No unscheduled tiles. Drag one back here anytime.</div>`;
+      } else {
+        unscheduled.forEach(t => tray.appendChild(createTaskTile(t, false)));
+      }
+    }
+
+    function renderCalendar() {
+      const weekdaysEl = document.getElementById('calendarWeekdays');
+      const gridEl = document.getElementById('calendarGrid');
+      const labelEl = document.getElementById('currentPeriodLabel');
+      const focusPanel = document.getElementById('focusDayPanel');
+
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      weekdaysEl.innerHTML = weekdays.map(d => `<div class="py-1">${d}</div>`).join('');
+      gridEl.innerHTML = '';
+
+      const todayKey = formatDateKey(new Date());
+      const cur = state.currentDate;
+
+      // View toggle button styles
+      const wBtn = document.getElementById('weekViewBtn');
+      const mBtn = document.getElementById('monthViewBtn');
+      if (state.view === 'week') {
+        wBtn.className = 'px-3 py-1.5 text-xs sm:text-sm font-bold t-accent-bg';
+        mBtn.className = 'px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-200 hover:bg-white/10';
+        focusPanel.classList.add('hidden');
+        focusPanel.classList.remove('flex');
+      } else {
+        mBtn.className = 'px-3 py-1.5 text-xs sm:text-sm font-bold t-accent-bg';
+        wBtn.className = 'px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-200 hover:bg-white/10';
+      }
+
+      let days = [];
+      if (state.view === 'week') {
+        const start = new Date(cur);
+        start.setDate(cur.getDate() - cur.getDay());
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          days.push({ date: d, inMonth: true });
+        }
+        const end = days[6].date;
+        labelEl.textContent = `${start.toLocaleString('default', { month: 'short' })} ${start.getDate()} – ${end.toLocaleString('default', { month: 'short' })} ${end.getDate()}, ${end.getFullYear()}`;
+        gridEl.className = 'flex-1 grid grid-cols-1 sm:grid-cols-7 gap-2 min-h-[360px]';
+      } else {
+        labelEl.textContent = cur.toLocaleString('default', { month: 'long', year: 'numeric' });
+        const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+        const startOffset = first.getDay();
+        const start = new Date(first);
+        start.setDate(first.getDate() - startOffset);
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          days.push({ date: d, inMonth: d.getMonth() === cur.getMonth() });
+        }
+        gridEl.className = 'flex-1 grid grid-cols-7 gap-2 auto-rows-fr min-h-[360px]';
+      }
+
+      days.forEach(({ date, inMonth }) => {
+        const dateKey = formatDateKey(date);
+        const isToday = dateKey === todayKey;
+        const isSelected = dateKey === state.selectedDateStr;
+        const dayTasks = state.tasks.filter(t => t.date === dateKey);
+
+        const cell = document.createElement('div');
+        if (state.view === 'month') {
+          cell.className = `drop-zone flex flex-col items-center justify-start p-2 rounded-2xl cursor-pointer transition min-h-[68px] ${
+            isSelected ? 'bg-slate-900/50 border border-amber-300/40' : 'hover:bg-white/5'
+          } ${inMonth ? '' : 'opacity-40'}`;
+
+          const num = document.createElement('div');
+          num.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+            isToday ? 'today-orb' : 'text-white'
+          }`;
+          num.textContent = date.getDate();
+          cell.appendChild(num);
+
+          // Glowing category dots
+          if (dayTasks.length > 0) {
+            const dots = document.createElement('div');
+            dots.className = 'flex flex-wrap justify-center gap-1 mt-1.5';
+            dayTasks.slice(0, 5).forEach(t => {
+              const cat = getCategory(t.categoryId);
+              const dot = document.createElement('span');
+              dot.className = 'w-2 h-2 rounded-full';
+              dot.style.background = cat.color;
+              dot.style.boxShadow = `0 0 6px ${cat.color}`;
+              dots.appendChild(dot);
+            });
+            cell.appendChild(dots);
+          }
+
+          cell.addEventListener('click', () => {
+            state.selectedDateStr = dateKey;
+            renderCalendar();
+            renderFocusDayPanel();
+          });
+        } else {
+          // Open Week View (borderless floating columns with wider task space)
+          cell.className = `drop-zone flex flex-col px-1.5 py-2 rounded-2xl min-h-[160px] transition ${
+            isToday ? 'week-ribbon' : 'hover:bg-white/5'
+          }`;
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-center mb-2.5';
+          const num = document.createElement('span');
+          num.className = `w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+            isToday ? 'today-orb' : 'text-white'
+          }`;
+          num.textContent = date.getDate();
+          header.appendChild(num);
+          cell.appendChild(header);
+
+          const list = document.createElement('div');
+          list.className = 'flex flex-col gap-2 flex-1';
+          dayTasks.forEach(t => list.appendChild(createTaskTile(t, false)));
+          cell.appendChild(list);
+        }
+
+        attachDropZoneHandlers(cell, dateKey);
+        gridEl.appendChild(cell);
+      });
+
+      if (state.view === 'month') {
+        renderFocusDayPanel();
+      }
+    }
+
+    function renderFocusDayPanel() {
+      const panel = document.getElementById('focusDayPanel');
+      const title = document.getElementById('focusDayTitle');
+      const list = document.getElementById('focusDayTasks');
+      const dateObj = parseDateKey(state.selectedDateStr);
+      title.textContent = dateObj.toLocaleDateString('default', {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+      });
+
+      list.innerHTML = '';
+      const tasks = state.tasks.filter(t => t.date === state.selectedDateStr);
+      if (tasks.length === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-300/75 py-2">No tasks scheduled for this day yet.</div>`;
+      } else {
+        tasks.forEach(t => list.appendChild(createTaskTile(t, false)));
+      }
+      attachDropZoneHandlers(list, state.selectedDateStr);
+      panel.classList.remove('hidden');
+      panel.classList.add('flex');
+    }
+
+    function renderAll() {
+      renderUnscheduled();
+      renderCalendar();
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.getElementById('quickAddForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('taskTitleInput');
+      const title = titleInput.value.trim();
+      if (!title) return;
+      const task = {
+        id: 't_' + Date.now(),
+        title,
+        categoryId: document.getElementById('taskCategorySelect').value,
+        time: document.getElementById('taskTimeInput').value,
+        date: '',
+        completed: false,
+        createdAt: Date.now(),
+      };
+      state.tasks.unshift(task);
+      titleInput.value = '';
+      renderAll();
+      saveTaskToCloud(task);
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      const d = new Date(state.currentDate);
+      if (state.view === 'week') d.setDate(d.getDate() - 7);
+      else d.setMonth(d.getMonth() - 1);
+      state.currentDate = d;
+      renderCalendar();
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const d = new Date(state.currentDate);
+      if (state.view === 'week') d.setDate(d.getDate() + 7);
+      else d.setMonth(d.getMonth() + 1);
+      state.currentDate = d;
+      renderCalendar();
+    });
+
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      state.currentDate = new Date();
+      state.selectedDateStr = formatDateKey(new Date());
+      renderCalendar();
+    });
+
+    document.getElementById('weekViewBtn').addEventListener('click', () => {
+      state.view = 'week';
+      renderCalendar();
+    });
+
+    document.getElementById('monthViewBtn').addEventListener('click', () => {
+      state.view = 'month';
+      renderCalendar();
+    });
+
+    document.getElementById('closeFocusDayBtn').addEventListener('click', () => {
+      const panel = document.getElementById('focusDayPanel');
+      panel.classList.add('hidden');
+      panel.classList.remove('flex');
+    });
+
+    document.getElementById('darkModeBtn').addEventListener('click', () => {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+    });
+
+    // Attach drop zone to unscheduled tray
+    attachDropZoneHandlers(document.getElementById('unscheduledTray'), '');
+
+    // Boot
+    applySavedBackground();
+    populateCategories();
+    renderAll();
+    initCloudSync();
+  </script>
+</body>
+</html>
